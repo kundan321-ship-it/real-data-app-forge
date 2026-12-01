@@ -21,6 +21,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name: string
@@ -53,6 +54,7 @@ export type Database = {
           user_id: string | null
           wifi_ssid: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           downlink_estimate_mbps?: number | null
