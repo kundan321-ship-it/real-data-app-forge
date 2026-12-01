@@ -20,7 +20,8 @@ export const Route = createFileRoute('/api/public/jobs/cleanup-history')({
           .delete()
           .lt('created_at', cutoff)
         if (error) {
-          return Response.json({ success: false, error: error.message }, { status: 500 })
+          console.error('[history-cleanup] cleanup failed', error)
+          return Response.json({ success: false, error: 'History cleanup is temporarily unavailable.' }, { status: 500 })
         }
         return Response.json({ success: true, deleted: count ?? 0 })
       },

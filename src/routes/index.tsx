@@ -32,6 +32,7 @@ import { measurementsQueryOptions } from "@/lib/queries";
 import { MetricCard, SectionTitle, StatusBadge, RouteError, RouteNotFound, WifiMark, MeasurementsUnavailable } from "@/components/ui-bits";
 import { AuthRequired } from "@/components/auth-required";
 import { useAuth } from "@/lib/auth-context";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -100,6 +101,7 @@ function Index() {
   const [error, setError] = useState<string | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [relabeled, setRelabeled] = useState(false);
+  const [pendingSource, setPendingSource] = useState<"auto-test" | "background-auto">("auto-test");
   const runningRef = useRef(false);
   const [autoOn, setAutoOn] = useState(false);
   const [autoMins, setAutoMins] = useState(30);
@@ -110,9 +112,7 @@ function Index() {
   const saveRow = useServerFn(saveMeasurement);
   const saveMutation = useMutation({
     mutationFn: saveRow,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["wifi-measurements"] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["wifi-measurements"] }),
   });
 
   // Browser Network Information API estimates (hydration-safe), plus the
@@ -170,6 +170,7 @@ function Index() {
   async function runAndSave(source: "auto-test" | "background-auto") {
     if (runningRef.current) return false;
     runningRef.current = true;
+    setPendingSource(source);
     setError(null);
     setMetrics(null);
     setPrediction(null);
@@ -224,6 +225,28 @@ function Index() {
       return false;
     } finally {
       runningRef.current = false;
+    }
+  }
+
+  async function retrySave() {
+    if (!metrics || !prediction || savedId || saveMutation.isPending) return;
+    setError(null);
+    try {
+      const saved = await saveMutation.mutateAsync({
+        data: {
+          ...metrics,
+          downlinkEstimateMbps: conn?.downlinkMbps ?? null,
+          effectiveType: conn?.effectiveType ?? null,
+          networkName: network?.name ?? null,
+          wifiSsid: ssid,
+          predictedLabel: prediction.label,
+          source: pendingSource,
+        },
+      });
+      setSavedId(saved.id);
+      setPhase("done");
+    } catch {
+      setError("Your test result is ready, but it could not be saved yet. Please try saving again.");
     }
   }
 
@@ -469,6 +492,17 @@ function Index() {
       {error ? (
         <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {error}
+          {metrics && prediction && !savedId ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="ml-3 border-destructive/40 text-destructive hover:bg-destructive/10"
+              onClick={() => void retrySave()}
+              disabled={saveMutation.isPending}
+            >
+              {saveMutation.isPending ? "Saving…" : "Retry save"}
+            </Button>
+          ) : null}
         </div>
       ) : null}
 

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RouteError } from "@/components/ui-bits";
@@ -9,5 +10,15 @@ describe("server error presentation", () => {
 
     expect(screen.getByText(/Your saved data is safe/)).toBeInTheDocument();
     expect(screen.queryByText(internalMessage)).not.toBeInTheDocument();
+  });
+
+  it("does not return raw cleanup errors from the scheduled API", () => {
+    const cleanupRoute = readFileSync(
+      `${process.cwd()}/src/routes/api/public/jobs/cleanup-history.tsx`,
+      "utf8",
+    );
+    expect(cleanupRoute).toContain("History cleanup is temporarily unavailable.");
+    expect(cleanupRoute).toContain("authenticateCronRequest(request)");
+    expect(cleanupRoute).not.toContain("error: error.message");
   });
 });
