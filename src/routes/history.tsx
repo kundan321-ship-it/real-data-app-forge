@@ -12,7 +12,7 @@ import {
 } from "recharts";
 import type { MeasurementDTO } from "@/lib/wifi.functions";
 import { SectionTitle, RouteError, RouteNotFound, StatusBadge, MeasurementsUnavailable } from "@/components/ui-bits";
-import { AuthRequired } from "@/components/auth-required";
+import { GuestSessionUnavailable } from "@/components/guest-session-unavailable";
 import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/history")({
@@ -124,7 +124,7 @@ function DownloadTrend({ data }: { data: MeasurementDTO[] }) {
 }
 
 function HistoryPage() {
-  const { user, loading } = useAuth();
+  const { user, loading, sessionError, retryGuestSession } = useAuth();
   const { data = [], isError, isFetching, refetch } = useQuery({
     ...measurementsQueryOptions(user?.id ?? "signed-out"),
     enabled: Boolean(user),
@@ -139,8 +139,8 @@ function HistoryPage() {
     return counts;
   }, [data]);
 
-  if (loading) return <p role="status" className="py-12 text-center text-sm text-muted-foreground">Checking your account…</p>;
-  if (!user) return <AuthRequired />;
+  if (loading) return <p role="status" className="py-12 text-center text-sm text-muted-foreground">Opening your private session…</p>;
+  if (sessionError || !user) return <GuestSessionUnavailable onRetry={retryGuestSession} />;
   if (isError) return <MeasurementsUnavailable onRetry={() => void refetch()} retrying={isFetching} />;
 
   return (

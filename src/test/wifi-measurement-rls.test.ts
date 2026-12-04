@@ -29,4 +29,10 @@ describe("private Wi-Fi measurement policies", () => {
     expect(functions).toContain("user_id: userId");
     expect(functions).not.toContain("throw new Error(error.message)");
   });
+
+  it("keeps guest measurements private by denying direct anonymous table access", () => {
+    expect(migration).toContain("REVOKE SELECT, INSERT ON public.wifi_measurements FROM anon");
+    expect(migration).toMatch(/FOR SELECT TO authenticated USING \(auth\.uid\(\) = user_id\)/);
+    expect(migration).toMatch(/FOR INSERT TO authenticated WITH CHECK \(auth\.uid\(\) = user_id/);
+  });
 });

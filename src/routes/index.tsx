@@ -30,7 +30,7 @@ import {
 } from "@/lib/auto-run";
 import { measurementsQueryOptions } from "@/lib/queries";
 import { MetricCard, SectionTitle, StatusBadge, RouteError, RouteNotFound, WifiMark, MeasurementsUnavailable } from "@/components/ui-bits";
-import { AuthRequired } from "@/components/auth-required";
+import { GuestSessionUnavailable } from "@/components/guest-session-unavailable";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
 
@@ -82,7 +82,7 @@ function fmtWhen(iso: string): string {
 }
 
 function Index() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, sessionError, retryGuestSession } = useAuth();
   const { data = [], isError, isFetching, refetch } = useQuery({
     ...measurementsQueryOptions(user?.id ?? "signed-out"),
     enabled: Boolean(user),
@@ -324,9 +324,9 @@ function Index() {
   const busy = testing;
 
   if (authLoading) {
-    return <p role="status" className="py-12 text-center text-sm text-muted-foreground">Checking your account…</p>;
+    return <p role="status" className="py-12 text-center text-sm text-muted-foreground">Opening your private session…</p>;
   }
-  if (!user) return <AuthRequired />;
+  if (sessionError || !user) return <GuestSessionUnavailable onRetry={retryGuestSession} />;
   if (isError) return <MeasurementsUnavailable onRetry={() => void refetch()} retrying={isFetching} />;
 
   return (

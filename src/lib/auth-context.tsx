@@ -3,11 +3,13 @@ import type { User } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { getOrCreateGuestUser } from "@/lib/guest-session";
 
 interface AuthValue {
   user: User | null;
   loading: boolean;
-  signOut: () => Promise<void>;
+  sessionError: boolean;
+  retryGuestSession: () => void;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -17,6 +19,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionError, setSessionError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -24,33 +28,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       const nextUser = session?.user ?? null;
       setUser((currentUser) => currentUser?.id === nextUser?.id ? currentUser : nextUser);
+      setSessionError(false);
       queryClient.clear();
       void router.invalidate();
       if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
       setLoading(false);
+      if (event === "SIGNED_OUT") setRetryCount((count) => count + 1);
     });
 
-    void supabase.auth.getUser().then(({ data, error }) => {
-      if (!active) return;
-      const currentUser = error ? null : data.user;
-      setUser(currentUser);
-      setLoading(false);
-    });
+    async function initializeGuestSession() {
+      setLoading(true);
+      setSessionError(false);
+      try {
+        const currentUser = await getOrCreateGuestUser(supabase.auth);
+        if (active) setUser(currentUser);
+      } catch (error) {
+        console.error("[auth] guest session initialization failed", error);
+        if (active) {
+          setUser(null);
+          setSessionError(true);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void initializeGuestSession();
 
     return () => {
       active = false;
       listener.subscription.unsubscribe();
     };
-  }, [queryClient, router]);
+  }, [queryClient, retryCount, router]);
 
-  async function signOut() {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
+  function retryGuestSession() {
+    setRetryCount((count) => count + 1);
   }
 
-  return <AuthContext.Provider value={{ user, loading, signOut }}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ user, loading, sessionError, retryGuestSession }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {

@@ -18,3 +18,7 @@
 - [x] Verify owner-only RLS policies, signed-out route gating, account form, regression tests, and mark only the selected finding fixed
 - [x] Keep database reads/saves owner-authenticated and show safe retry states instead of internal server messages
 - [x] Reduce measurement data transfer and bound upload time to keep tests fast and predictable
+- [x] Replace visible account sign-in with private guest sessions so visitors can use the app without a login screen
+- [x] Enable guest authentication and verify a visitor can save and read their own measurement history
+- [x] Recheck security; the scan reported one informational note about guests using the same owner-scoped rules
+- [ ] Publish the finished guest-access experience to the public link
