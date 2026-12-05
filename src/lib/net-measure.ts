@@ -271,7 +271,7 @@ function normalize(body: IpApiResponse): NetworkIdentity | null {
  */
 export async function fetchNetworkIdentity(): Promise<NetworkIdentity | null> {
   // 1. ipwho.is — org/ISP of the public IP.
-  const ipwho = (await fetchJson(`https://ipwho.is/${Date.now()}`)) as IpWhoIsResponse | null;
+  const ipwho = (await fetchJson(`https://ipwho.is/?t=${Date.now()}`)) as IpWhoIsResponse | null;
   if (ipwho && ipwho.success !== false) {
     const parsed = normalize({
       ip: ipwho.ip,

@@ -168,7 +168,7 @@ function Index() {
   const modelReady = labeled.length >= 10;
 
   async function runAndSave(source: "auto-test" | "background-auto") {
-    if (runningRef.current) return false;
+    if (!user || runningRef.current) return false;
     runningRef.current = true;
     setPendingSource(source);
     setError(null);
@@ -323,10 +323,9 @@ function Index() {
   const testing = phase === "latency" || phase === "download" || phase === "upload" || phase === "analyzing";
   const busy = testing;
 
-  if (authLoading) {
-    return <p role="status" className="py-12 text-center text-sm text-muted-foreground">Opening your private session…</p>;
+  if (sessionError || (!user && !authLoading)) {
+    return <GuestSessionUnavailable onRetry={retryGuestSession} />;
   }
-  if (sessionError || !user) return <GuestSessionUnavailable onRetry={retryGuestSession} />;
   if (isError) return <MeasurementsUnavailable onRetry={() => void refetch()} retrying={isFetching} />;
 
   return (
@@ -397,14 +396,19 @@ function Index() {
           <div className="shrink-0">
             <button
               onClick={startTest}
-              disabled={busy}
+              disabled={busy || authLoading || !user}
               className="inline-flex h-12 items-center gap-2.5 rounded-xl bg-primary px-6 font-display text-[15px] font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <span className="relative flex h-2 w-2">
                 {testing ? <span className="animate-signal absolute inset-0 rounded-full bg-primary-foreground" /> : <span className="absolute inset-0 rounded-full bg-primary-foreground" />}
               </span>
-              {testing ? "Measuring…" : phase === "done" ? "Run again" : "Start Wi-Fi Test"}
+              {authLoading ? "Connecting…" : testing ? "Measuring…" : phase === "done" ? "Run again" : "Start Wi-Fi Test"}
             </button>
+            {authLoading ? (
+              <p role="status" className="mt-2 text-center text-xs text-muted-foreground">
+                Opening your private session…
+              </p>
+            ) : null}
             {ssid || network ? (
               <p className="mt-2 text-center text-xs text-muted-foreground">
                 Testing: <span className="font-medium text-foreground">{ssid ?? network?.name}</span>
@@ -616,7 +620,7 @@ function Index() {
         </SectionTitle>
         {data.length === 0 ? (
           <p className="rounded-xl border border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
-            No measurements yet — run your first test above.
+            {authLoading || isFetching ? "Loading your saved results…" : "No measurements yet — run your first test above."}
           </p>
         ) : (
           <ul className="grid gap-2 sm:grid-cols-2">
