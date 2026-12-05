@@ -22,3 +22,5 @@
 - [x] Enable guest authentication and verify a visitor can save and read their own measurement history
 - [x] Recheck security; the scan reported one informational note about guests using the same owner-scoped rules
 - [ ] Publish the finished guest-access experience to the public link
+- [ ] Measure real-visitor performance and improve slow paths without weakening test accuracy or private history
+- [ ] Create and visually inspect a viva PDF explaining the technologies, system flow, security, and limitations
